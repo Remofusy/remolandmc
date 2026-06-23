@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remoland Network | Yönetim Paneli</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    
+    <style>
+        :root { --bg-dark: #0a0516; --card-bg: #130b24; --primary: #8b5cf6; --primary-hover: #a78bfa; --text-main: #f3f4f6; --text-muted: #9ca3af; --border: #2e1a4d; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .container { background: var(--card-bg); border: 1px solid var(--border); padding: 40px; border-radius: 16px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); text-align: center; max-height: 90vh; overflow-y: auto; }
+        h2 { font-size: 24px; margin-bottom: 8px; color: #fff; font-weight: 700; letter-spacing: 0.5px; }
+        p { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+        .form-group { text-align: left; margin-bottom: 16px; }
+        label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+        input, textarea, select { width: 100%; padding: 12px 16px; background: #1c1231; border: 1px solid var(--border); border-radius: 8px; color: #fff; font-size: 14px; transition: all 0.3s ease; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 8px rgba(139, 92, 246, 0.4); }
+        textarea { resize: vertical; }
+        button { width: 100%; padding: 14px; background: var(--primary); border: none; border-radius: 8px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s ease; margin-top: 8px; }
+        button:hover { background: var(--primary-hover); }
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); margin-top: 10px; }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+        .btn-danger { background: #e11d48; margin-top: 5px; padding: 8px; font-size: 13px; }
+        .btn-danger:hover { background: #be123c; }
+        
+        /* Sekme (Tab) Sistemi */
+        #main-panel { display: none; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .tab-btn { background: transparent; color: var(--text-muted); border: none; padding: 10px; font-size: 14px; border-radius: 8px; cursor: pointer; flex: 1; transition: 0.3s; margin-top: 0; }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+        .tab-content { display: none; text-align: left; }
+        .tab-content.active { display: block; }
+        
+        /* Oylama Kartları */
+        .poll-card { background: #1c1231; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; text-align: left; position: relative; }
+        .poll-card h3 { font-size: 16px; margin-bottom: 12px; color: #fff; padding-right: 30px; }
+        .poll-option { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; border: 1px solid transparent; transition: 0.2s; }
+        .poll-option:hover { border-color: var(--primary); background: rgba(139, 92, 246, 0.1); }
+        .poll-stats { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+        #admin-poll-controls { display: none; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dashed var(--border); }
+        .voter-list { display: none; font-size: 12px; color: #a78bfa; margin-top: 8px; max-height: 120px; overflow-y: auto; background: #0a0516; padding: 8px; border-radius: 4px; border: 1px solid var(--border); }
+        .eye-icon { position: absolute; top: 16px; right: 16px; cursor: pointer; font-size: 18px; transition: transform 0.2s; }
+        .eye-icon:hover { transform: scale(1.2); }
+        
+        /* Sol Üst Admin Komut Satırı Paneli */
+        #admin-toggle-btn { position: fixed; top: 20px; left: 20px; width: auto; padding: 10px 16px; background: #e11d48; z-index: 9999; display: none; font-size: 13px; box-shadow: 0 4px 15px rgba(225, 29, 72, 0.4); }
+        #admin-toggle-btn:hover { background: #be123c; }
+        #admin-terminal-modal { display: none; position: fixed; top: 75px; left: 20px; background: var(--card-bg); border: 1px solid var(--border); padding: 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.7); z-index: 9999; width: 280px; text-align: left; }
+        
+        /* Form Kapalı Uyarı Mesajı */
+        #admin-closed-msg { display: none; text-align: center; color: #f87171; padding: 25px; background: rgba(225, 29, 72, 0.05); border-radius: 8px; border: 1px solid #991b1b; }
+        
+        /* Scrollbar düzenlemesi */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <!-- GİRİŞ & KAYIT PANELİ -->
+    <div class="container" id="auth-panel">
+        <h2>Remoland Portal</h2>
+        <p>Devam etmek için giriş yapın veya kayıt olun.</p>
+        <div class="form-group"><label>E-posta Adresi</label><input type="email" id="email" placeholder="ornek@posta.com"></div>
+        <div class="form-group"><label>Şifre</label><input type="password" id="sifre" placeholder="••••••••"></div>
+        <button onclick="girisYap()">Giriş Yap</button>
+        <button onclick="kayitOl()" class="btn-secondary">Kayıt Ol</button>
+    </div>
+
+    <!-- GİZLİ ADMİN PANEL BUTONU VE KOMUT SATIRI -->
+    <button id="admin-toggle-btn" onclick="toggleAdminTerminal()">💻 Admin Panel</button>
+    <div id="admin-terminal-modal">
+        <h3 style="font-size: 14px; margin-bottom: 8px; color: #fff;">Remoland Konsol</h3>
+        <div class="form-group">
+            <label>Komut Giriniz</label>
+            <input type="text" id="terminal-input" placeholder="/ban ornek@posta.com">
+        </div>
+        <p style="font-size: 11px; color: var(--text-muted);">İşlemi onaylamak için Enter tuşuna basınız. Yasaklanan cihaz sisteme tekrar erişemez.</p>
+    </div>
+
+    <!-- ANA PANEL (3 Sekmeli Yapı) -->
+    <div class="container" id="main-panel">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('tab-admin')">Yetkili Alım</button>
+            <button class="tab-btn" onclick="switchTab('tab-oylama')">Oylamalar</button>
+            <button class="tab-btn" onclick="switchTab('tab-oneriler')">Öneriler</button>
+        </div>
+
+        <!-- 1. SEKME: ADMİN ALIM FORMU -->
+        <div id="tab-admin" class="tab-content active">
+            <h2>Yetkili Başvurusu</h2>
+            <p>Lütfen aşağıdaki formu eksiksiz bir şekilde doldurunuz.</p>
+            
+            <!-- Admin'e Özel Form Kapat/Aç Butonu -->
+            <div id="admin-form-controls" style="display: none; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px dashed var(--border);">
+                <button id="toggle-alim-btn" onclick="toggleAdminAlim()" style="background: #e11d48;">Yetkili Alımlarını Kapat</button>
+            </div>
+
+            <!-- Kapalı Mesajı -->
+            <div id="admin-closed-msg">
+                <h3 style="font-size: 16px; margin-bottom: 8px;">Başvurular Kapalı</h3>
+                <p style="margin:0; font-size: 13px; color: var(--text-muted);">Yetkili alımları şu anda kabul edilmiyor. Lütfen daha sonra tekrar kontrol ediniz.</p>
+            </div>
+
+            <!-- Başvuru Formu İçeriği -->
+            <form id="admin-formu">
+                <div class="form-group"><label>İsminiz ve Soyadınız</label><input type="text" id="a_isim" required></div>
+                <div class="form-group"><label>Kaç yaşındasınız?</label><input type="number" id="a_yas" required></div>
+                <div class="form-group"><label>Telefon numaranız</label><input type="text" id="a_tel" placeholder="05XX XXX XX XX" required></div>
+                <div class="form-group"><label>Instagram kullanıcı adınız</label><input type="text" id="a_ig"></div>
+                <div class="form-group"><label>Discord isminiz</label><input type="text" id="a_dc" required></div>
+                <div class="form-group"><label>Günde kaç saat aktif olabilirsiniz?</label><input type="number" id="a_aktif" required></div>
+                <div class="form-group"><label>Hangi cihazlara sahipsiniz? (PC, Mobil vb.)</label><input type="text" id="a_cihaz" required></div>
+                <div class="form-group"><label>Yazılım bilginiz ne seviyede?</label><input type="text" id="a_yazilim" required></div>
+                <div class="form-group">
+                    <label>Hangi yetkili konumunda görev almak istiyorsunuz?</label>
+                    <select id="a_mevki">
+                        <option value="Admin">Admin</option>
+                        <option value="Rehber">Rehber</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Daha önce yetkili olarak görev aldınız mı? Nerede?</label><textarea id="a_tecrube" rows="3" required></textarea></div>
+                <div class="form-group"><label>Yetkili olmak isteme sebepleriniz nelerdir?</label><textarea id="a_neden" rows="3" required></textarea></div>
+                <button type="submit">Başvuruyu Gönder</button>
+            </form>
+        </div>
+
+        <!-- 2. SEKME: OYLAMALAR -->
+        <div id="tab-oylama" class="tab-content">
+            <h2>Aktif Oylamalar</h2>
+            
+            <!-- Sadece omeryusufdereci1@gmail.com görecek -->
+            <div id="admin-poll-controls">
+                <div class="form-group"><label>Oylama Başlığı / Soru</label><input type="text" id="poll-desc" placeholder="Oylama konusu..."></div>
+                <div id="poll-options-inputs">
+                    <div class="form-group"><label>1. Seçenek</label><input type="text" class="poll-opt-input" placeholder="Seçenek metni" required></div>
+                    <div class="form-group"><label>2. Seçenek</label><input type="text" class="poll-opt-input" placeholder="Seçenek metni" required></div>
+                </div>
+                <button type="button" onclick="yeniSecenekGirdisiEkle()" class="btn-secondary" style="margin-top: 0; margin-bottom: 12px; padding: 8px;">+ Yeni Seçenek Ekle</button>
+                <button onclick="oylamaBaslat()" style="background: #10b981;">Oylamayı Başlat</button>
+            </div>
+
+            <div id="polls-container">
+                <p>Veriler yükleniyor...</p>
+            </div>
+        </div>
+
+        <!-- 3. SEKME: ÖNERİLER -->
+        <div id="tab-oneriler" class="tab-content">
+            <h2>Sorun & Öneri Bildirimi</h2>
+            <p>Sistem hakkındaki görüşlerinizi dikkatle inceliyoruz. <strong style="color: var(--primary);">Yardımcı olan öneriler karşılığında ödüller verilebilir.</strong></p>
+            <form id="destek-formu">
+                <div class="form-group"><label>Minecraft Kullanıcı Adınız</label><input type="text" id="kullanici_adi" required></div>
+                <div class="form-group"><label>Mesajınız / Öneriniz</label><textarea id="mesaj" placeholder="Sorununuzu veya önerinizi detaylıca belirtiniz..." rows="5" required></textarea></div>
+                <button type="submit">Gönder</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, push, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBhqxVXmeMfnSE7vl8vFaaW0q5XbY2ZmAc",
+            authDomain: "remoland-mc.firebaseapp.com",
+            projectId: "remoland-mc",
+            storageBucket: "remoland-mc.firebasestorage.app",
+            messagingSenderId: "392300175107",
+            appId: "1:392300175107:web:018c9608b1b4ba78961336",
+            databaseURL: "https://remoland-mc-default-rtdb.firebaseio.com/"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUserEmail = "";
+        let isAdminAlimAcik = true;
+        const ADMIN_EMAIL = "omeryusufdereci1@gmail.com";
+
+        // Cihaz Ban Kontrolü
+        if (localStorage.getItem('remoland_hardware_blocked') === 'true') {
+            alert("Bu cihaz Remoland ağından kalıcı olarak yasaklanmıştır.");
+            document.body.innerHTML = "<h2 style='color:#e11d48; text-align:center; margin-top:20vh;'>Cihazınız Engellenmiştir.</h2>";
+        }
+
+        window.switchTab = (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        };
+
+        // BAN KONTROL FONKSİYONU
+        function checkBanStatus(email, callback) {
+            const safeEmail = email.replace(/\./g, ',');
+            get(ref(db, `bans/${safeEmail}`)).then((snapshot) => {
+                if (snapshot.exists()) {
+                    localStorage.setItem('remoland_hardware_blocked', 'true');
+                    alert("Hesabınız ve cihazınız sistemden yasaklanmıştır.");
+                    location.reload();
+                } else {
+                    callback();
+                }
+            });
+        }
+
+        window.kayitOl = () => {
+            if (localStorage.getItem('remoland_hardware_blocked') === 'true') return;
+            const email = document.getElementById('email').value.trim();
+            const sifre = document.getElementById('sifre').value;
+            if(!email || !sifre) return alert("Lütfen tüm alanları doldurunuz.");
+
+            checkBanStatus(email, () => {
+                createUserWithEmailAndPassword(auth, email, sifre).then(() => alert("Kayıt işlemi başarılı. Şimdi giriş yapabilirsiniz.")).catch(err => alert("Kayıt hatası: " + err.message));
+            });
+        };
+
+        window.girisYap = () => {
+            if (localStorage.getItem('remoland_hardware_blocked') === 'true') return;
+            const email = document.getElementById('email').value.trim();
+            const sifre = document.getElementById('sifre').value;
+            if(!email || !sifre) return alert("Lütfen giriş bilgilerinizi eksiksiz giriniz.");
+
+            checkBanStatus(email, () => {
+                signInWithEmailAndPassword(auth, email, sifre).then((userCredential) => {
+                    currentUserEmail = userCredential.user.email;
+                    document.getElementById('auth-panel').style.display = 'none';
+                    document.getElementById('main-panel').style.display = 'block';
+                    
+                    if(currentUserEmail === ADMIN_EMAIL) {
+                        document.getElementById('admin-poll-controls').style.display = 'block';
+                        document.getElementById('admin-toggle-btn').style.display = 'block';
+                        document.getElementById('admin-form-controls').style.display = 'block';
+                    }
+
+                    loadSystemSettings();
+                    loadPolls();
+                }).catch(err => alert("Giriş bilgileri hatalı: " + err.message));
+            });
+        };
+
+        // ====== SİSTEM AYARLARI (YETKİLİ ALIMI AÇ/KAPA) ======
+        function loadSystemSettings() {
+            onValue(ref(db, 'settings/adminApplicationsOpen'), (snapshot) => {
+                // Eğer veri yoksa varsayılan olarak açık (true) kabul et
+                isAdminAlimAcik = snapshot.val() === null ? true : snapshot.val();
+                
+                const formElement = document.getElementById('admin-formu');
+                const closedMsg = document.getElementById('admin-closed-msg');
+                const toggleBtn = document.getElementById('toggle-alim-btn');
+
+                if (isAdminAlimAcik) {
+                    formElement.style.display = 'block';
+                    closedMsg.style.display = 'none';
+                    if (toggleBtn) {
+                        toggleBtn.innerText = "Yetkili Alımlarını Kapat";
+                        toggleBtn.style.background = "#e11d48";
+                    }
+                } else {
+                    formElement.style.display = 'none';
+                    closedMsg.style.display = 'block';
+                    if (toggleBtn) {
+                        toggleBtn.innerText = "Yetkili Alımlarını Aç";
+                        toggleBtn.style.background = "#10b981";
+                    }
+                }
+            });
+        }
+
+        window.toggleAdminAlim = () => {
+            if (currentUserEmail !== ADMIN_EMAIL) return;
+            update(ref(db, 'settings'), { adminApplicationsOpen: !isAdminAlimAcik });
+        };
+
+
+        // ====== OYLAMA SİSTEMİ ======
+        window.yeniSecenekGirdisiEkle = () => {
+            const container = document.getElementById('poll-options-inputs');
+            const secenekSayisi = container.getElementsByTagName('input').length + 1;
+            
+            const div = document.createElement('div');
+            div.className = 'form-group';
+            div.innerHTML = `<label>${secenekSayisi}. Seçenek</label><input type="text" class="poll-opt-input" placeholder="Yeni seçenek giriniz...">`;
+            container.appendChild(div);
+        };
+
+        window.oylamaBaslat = () => {
+            if (currentUserEmail !== ADMIN_EMAIL) {
+                return alert("Bu işlemi gerçekleştirmek için yetkiniz bulunmamaktadır.");
+            }
+
+            const desc = document.getElementById('poll-desc').value;
+            const optionInputs = document.querySelectorAll('.poll-opt-input');
+            
+            let optionsArray = [];
+            optionInputs.forEach((input) => {
+                if(input.value.trim() !== "") {
+                    optionsArray.push({ text: input.value.trim(), count: 0 });
+                }
+            });
+            
+            if(!desc || optionsArray.length < 2) return alert("Lütfen oylama başlığını ve en az iki seçeneği belirleyiniz.");
+
+            push(ref(db, 'polls'), {
+                description: desc,
+                options: optionsArray,
+                voters: {}
+            }).then(() => {
+                alert("Oylama başarıyla oluşturuldu.");
+                document.getElementById('poll-desc').value = "";
+                document.getElementById('poll-options-inputs').innerHTML = `
+                    <div class="form-group"><label>1. Seçenek</label><input type="text" class="poll-opt-input" placeholder="Seçenek metni" required></div>
+                    <div class="form-group"><label>2. Seçenek</label><input type="text" class="poll-opt-input" placeholder="Seçenek metni" required></div>
+                `;
+            });
+        };
+
+        window.oyVer = (pollId, optionIndex) => {
+            const safeEmail = currentUserEmail.replace(/\./g, ',');
+            const pollRef = ref(db, `polls/${pollId}`);
+            
+            get(pollRef).then((snapshot) => {
+                const pollData = snapshot.val();
+                if(pollData.voters && pollData.voters[safeEmail] !== undefined) {
+                    alert("Bu oylamaya zaten katıldınız.");
+                    return;
+                }
+                
+                const updates = {};
+                updates[`polls/${pollId}/options/${optionIndex}/count`] = pollData.options[optionIndex].count + 1;
+                updates[`polls/${pollId}/voters/${safeEmail}`] = optionIndex;
+                
+                update(ref(db), updates);
+            });
+        };
+
+        window.oylamaSil = (pollId) => {
+            if(confirm("Bu oylamayı sistemden tamamen silmek istediğinize emin misiniz?")) {
+                remove(ref(db, `polls/${pollId}`));
+            }
+        };
+
+        window.toggleVoterList = (pollId) => {
+            const listDiv = document.getElementById(`voters-${pollId}`);
+            if (listDiv.style.display === 'block') {
+                listDiv.style.display = 'none';
+            } else {
+                listDiv.style.display = 'block';
+            }
+        };
+
+        function loadPolls() {
+            onValue(ref(db, 'polls'), (snapshot) => {
+                const container = document.getElementById('polls-container');
+                container.innerHTML = "";
+                const data = snapshot.val();
+                
+                if(!data) {
+                    container.innerHTML = "<p>Şu an aktif bir oylama bulunmamaktadır.</p>";
+                    return;
+                }
+
+                for(const pollId in data) {
+                    const poll = data[pollId];
+                    let totalVotes = 0;
+                    
+                    poll.options.forEach(opt => { if(opt) totalVotes += opt.count; });
+                    
+                    const safeEmail = currentUserEmail.replace(/\./g, ',');
+                    const hasVoted = poll.voters && poll.voters[safeEmail] !== undefined;
+
+                    let eyeIconHtml = "";
+                    if(currentUserEmail === ADMIN_EMAIL) {
+                        eyeIconHtml = `<span class="eye-icon" onclick="toggleVoterList('${pollId}')">👁️</span>`;
+                    }
+
+                    let html = `<div class="poll-card">
+                        <h3>${poll.description} ${eyeIconHtml}</h3>`;
+
+                    poll.options.forEach((opt, idx) => {
+                        if(!opt) return;
+                        html += `
+                            <div class="poll-option" onclick="oyVer('${pollId}', ${idx})">
+                                <span>${opt.text}</span>
+                                <strong>${opt.count} oy</strong>
+                            </div>
+                        `;
+                    });
+                        
+                    html += `<div class="poll-stats">Toplam Oy: ${totalVotes} ${hasVoted ? '(Oy kullandınız)' : ''}</div>`;
+
+                    // Admin Gizli Kim Ne Oy Verdi Bölümü
+                    if(currentUserEmail === ADMIN_EMAIL) {
+                        html += `<div class="voter-list" id="voters-${pollId}"><strong>Katılımcı Tercihleri:</strong><br>`;
+                        if(poll.voters) {
+                            for(const voterMail in poll.voters) {
+                                const choiceIdx = poll.voters[voterMail];
+                                const choiceText = poll.options[choiceIdx] ? poll.options[choiceIdx].text : "Bilinmeyen";
+                                html += `- ${voterMail.replace(/,/g, '.')}: <span style='color:#fff;'>${choiceText}</span><br>`;
+                            }
+                        } else {
+                            html += "Henüz katılım sağlanmadı.";
+                        }
+                        html += `</div><button class="btn-danger" onclick="oylamaSil('${pollId}')" style="margin-top:10px;">Oylamayı Sil</button>`;
+                    }
+
+                    html += `</div>`;
+                    container.innerHTML += html;
+                }
+            });
+        }
+
+        // ADMİN KONSOLU İŞLEMLERİ (/ban)
+        window.toggleAdminTerminal = () => {
+            const modal = document.getElementById('admin-terminal-modal');
+            modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+        };
+
+        document.getElementById('terminal-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const command = this.value.trim();
+                if (command.startsWith('/ban ')) {
+                    const targetEmail = command.replace('/ban ', '').trim();
+                    if (!targetEmail || !targetEmail.includes('@')) {
+                        alert("Lütfen geçerli bir e-posta adresi giriniz.");
+                        return;
+                    }
+                    const safeTarget = targetEmail.replace(/\./g, ',');
+                    
+                    update(ref(db, `bans/${safeTarget}`), { banned: true }).then(() => {
+                        alert(`${targetEmail} adresi başarıyla yasaklandı. Cihaz üzerinden yeni erişim sağlanamayacak.`);
+                        document.getElementById('terminal-input').value = "";
+                    });
+                } else {
+                    alert("Geçersiz komut. Örnek kullanım: /ban ornek@posta.com");
+                }
+            }
+        });
+    </script>
+
+    <script type="text/javascript">
+        // EMAILJS SİSTEMİ
+        emailjs.init("bVKx7ce7EB20M_PIP");
+
+        // Öneriler Formu Gönderimi
+        document.getElementById('destek-formu').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const kullanici = document.getElementById('kullanici_adi').value;
+            const mesajIcerik = document.getElementById('mesaj').value;
+
+            emailjs.send('service_vypn1ie', 'template_jnhn9zb', {
+                kullanici_adi: kullanici,
+                mesaj: mesajIcerik
+            }).then(() => {
+                alert('Mesajınız başarıyla iletilmiştir. Teşekkür ederiz.');
+                document.getElementById('destek-formu').reset();
+            }, (err) => {
+                alert('Sistem hatası oluştu: ' + JSON.stringify(err));
+            });
+        });
+
+        // Admin Alım Formu Gönderimi
+        document.getElementById('admin-formu').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            // Ek Güvenlik: Eğer form kapalıyken HTML'i kurcalayıp atmaya çalışırlarsa engelle
+            if (!isAdminAlimAcik) {
+                alert("Şu anda yetkili alımları kapalıdır.");
+                return;
+            }
+
+            const isim = document.getElementById('a_isim').value;
+            const detaylar = `
+YENİ YETKİLİ BAŞVURUSU!
+-----------------------
+İsim Soyisim: ${isim}
+Yaş: ${document.getElementById('a_yas').value}
+Telefon: ${document.getElementById('a_tel').value}
+Instagram: ${document.getElementById('a_ig').value || 'Belirtilmedi'}
+Discord: ${document.getElementById('a_dc').value}
+Aktiflik: ${document.getElementById('a_aktif').value} Saat
+Cihazlar: ${document.getElementById('a_cihaz').value}
+Yazılım Bilgisi: ${document.getElementById('a_yazilim').value}
+İstediği Mevki: ${document.getElementById('a_mevki').value}
+
+Daha Önceki Tecrübeleri:
+${document.getElementById('a_tecrube').value}
+
+Yetkili Olma Sebebi:
+${document.getElementById('a_neden').value}
+            `;
+
+            emailjs.send('service_vypn1ie', 'template_jnhn9zb', {
+                kullanici_adi: "BAŞVURU: " + isim,
+                mesaj: detaylar
+            }).then(() => {
+                alert('Başvurunuz başarıyla sistemlerimize kaydedilmiştir.');
+                document.getElementById('admin-formu').reset();
+            }, (err) => {
+                alert('Gönderim sırasında bir hata oluştu: ' + JSON.stringify(err));
+            });
+        });
+    </script>
+</body>
+</html>
